@@ -1,0 +1,450 @@
+
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: transparent; }
+  
+  #topo-root {
+    font-family: 'Courier New', monospace;
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-tertiary);
+    border-radius: var(--border-radius-lg);
+    overflow: hidden;
+    position: relative;
+    min-height: 520px;
+  }
+
+  #canvas-wrap {
+    position: relative;
+    width: 100%;
+    height: 400px;
+    overflow: hidden;
+    background: var(--color-background-secondary);
+    border-bottom: 0.5px solid var(--color-border-tertiary);
+  }
+
+  canvas {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+  }
+
+  #code-overlay {
+    position: absolute;
+    top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none;
+    display: flex;
+    align-items: flex-start;
+    justify-content: flex-start;
+    padding: 12px;
+    overflow: hidden;
+  }
+
+  #code-text {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    line-height: 1.4;
+    color: rgba(30, 200, 120, 0.85);
+    white-space: pre;
+    word-break: break-all;
+    text-shadow: 0 0 6px rgba(30, 200, 120, 0.5);
+    pointer-events: none;
+    max-width: 100%;
+    overflow: hidden;
+  }
+
+  #controls {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 12px 16px;
+    flex-wrap: wrap;
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .ctrl-label {
+    font-size: 11px;
+    color: var(--color-text-secondary);
+    font-family: 'Courier New', monospace;
+    white-space: nowrap;
+  }
+
+  input[type=range] {
+    width: 80px;
+  }
+
+  .val-badge {
+    font-size: 11px;
+    font-family: 'Courier New', monospace;
+    color: var(--color-text-primary);
+    min-width: 28px;
+  }
+
+  #status {
+    margin-left: auto;
+    font-size: 10px;
+    font-family: 'Courier New', monospace;
+    color: rgba(30, 200, 120, 0.9);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .pulse-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgb(30, 200, 120);
+    animation: pulse 1.2s ease-in-out infinite;
+    flex-shrink: 0;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.3; transform: scale(0.7); }
+  }
+
+  #mode-btns {
+    display: flex;
+    gap: 4px;
+  }
+
+  .mode-btn {
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 0.5px solid var(--color-border-secondary);
+    background: transparent;
+    color: var(--color-text-secondary);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .mode-btn.active {
+    background: var(--color-background-info);
+    color: var(--color-text-info);
+    border-color: var(--color-border-info);
+  }
+
+  .mode-btn:hover:not(.active) {
+    background: var(--color-background-secondary);
+  }
+
+  #info-bar {
+    padding: 0 16px 10px;
+    font-family: 'Courier New', monospace;
+    font-size: 10px;
+    color: var(--color-text-tertiary);
+    display: flex;
+    gap: 16px;
+    flex-wrap: wrap;
+  }
+</style>
+
+<div id="topo-root">
+  <div id="canvas-wrap">
+    <canvas id="c"></canvas>
+    <div id="code-overlay">
+      <pre id="code-text"></pre>
+    </div>
+  </div>
+  <div id="controls">
+    <div id="mode-btns">
+      <button class="mode-btn active" data-mode="contour">CONTOUR</button>
+      <button class="mode-btn" data-mode="heat">HEATMAP</button>
+      <button class="mode-btn" data-mode="wire">WIREFRAME</button>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">FREQ</span>
+      <input type="range" id="freq" min="1" max="8" step="1" value="3">
+      <span class="val-badge" id="freq-val">3</span>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">DETAIL</span>
+      <input type="range" id="detail" min="3" max="12" step="1" value="6">
+      <span class="val-badge" id="detail-val">6</span>
+    </div>
+    <div class="ctrl-group">
+      <span class="ctrl-label">SPEED</span>
+      <input type="range" id="speed" min="1" max="10" step="1" value="4">
+      <span class="val-badge" id="speed-val">4</span>
+    </div>
+    <div id="status">
+      <div class="pulse-dot"></div>
+      <span id="status-txt">GEN:0000</span>
+    </div>
+  </div>
+  <div id="info-bar">
+    <span id="inf-elev">ELEV: —</span>
+    <span id="inf-freq">OLAS: —</span>
+    <span id="inf-pts">PUNTOS: —</span>
+    <span id="inf-hash">HASH: —</span>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+const codeEl = document.getElementById('code-text');
+const statusEl = document.getElementById('status-txt');
+const infElev = document.getElementById('inf-elev');
+const infFreq = document.getElementById('inf-freq');
+const infPts = document.getElementById('inf-pts');
+const infHash = document.getElementById('inf-hash');
+
+let W, H, t = 0, gen = 0, mode = 'contour';
+const seeds = [Math.random()*100, Math.random()*100, Math.random()*100];
+
+function resize() {
+  const wrap = document.getElementById('canvas-wrap');
+  W = canvas.width = wrap.clientWidth;
+  H = canvas.height = wrap.clientHeight;
+}
+resize();
+window.addEventListener('resize', () => { resize(); });
+
+function noise(x, y, z) {
+  const s = Math.sin(x*1.7 + seeds[0]) * Math.cos(y*1.3 + seeds[1]) * Math.sin(z*0.9 + seeds[2]);
+  const s2 = Math.sin(x*0.8 + y*1.2 + seeds[0]*0.5 + z*0.4) * 0.5;
+  const s3 = Math.cos(x*2.3 - y*0.7 + seeds[1]*0.3 + z*0.2) * 0.3;
+  return (s + s2 + s3) / 1.8;
+}
+
+function elevation(x, y, time, freq) {
+  const nx = x / W * freq;
+  const ny = y / H * freq;
+  let v = 0;
+  v += noise(nx, ny, time * 0.003) * 0.6;
+  v += noise(nx*2.1 + 0.5, ny*2.1 + 0.7, time * 0.005) * 0.25;
+  v += noise(nx*4.3 - 0.3, ny*4.3 + 0.2, time * 0.008) * 0.1;
+  v += noise(nx*0.4, ny*0.4, time * 0.001) * 0.05;
+  return (v + 1) / 2;
+}
+
+function getColor(val, alpha) {
+  const dark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  if (mode === 'heat') {
+    const r = Math.round(30 + val * 220);
+    const g = Math.round(val < 0.5 ? val * 2 * 180 : (1 - (val-0.5)*2) * 180);
+    const b = Math.round(val < 0.5 ? 200 - val*2*200 : 0);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  const elevation_bands = [
+    [0.0, '#042C53'], [0.15, '#0C447C'], [0.25, '#185FA5'],
+    [0.35, '#085041'], [0.45, '#0F6E56'], [0.55, '#1D9E75'],
+    [0.65, '#639922'], [0.75, '#3B6D11'], [0.85, '#BA7517'],
+    [0.92, '#A32D2D'], [1.0, '#501313']
+  ];
+  for (let i = elevation_bands.length - 1; i >= 0; i--) {
+    if (val >= elevation_bands[i][0]) {
+      const hex = elevation_bands[i][1];
+      const r = parseInt(hex.slice(1,3),16);
+      const g = parseInt(hex.slice(3,5),16);
+      const b = parseInt(hex.slice(5,7),16);
+      return `rgba(${r},${g},${b},${alpha})`;
+    }
+  }
+  return `rgba(4,44,83,${alpha})`;
+}
+
+let freqVal = 3, detailVal = 6, speedVal = 4;
+
+document.getElementById('freq').addEventListener('input', e => {
+  freqVal = +e.target.value;
+  document.getElementById('freq-val').textContent = freqVal;
+});
+document.getElementById('detail').addEventListener('input', e => {
+  detailVal = +e.target.value;
+  document.getElementById('detail-val').textContent = detailVal;
+});
+document.getElementById('speed').addEventListener('input', e => {
+  speedVal = +e.target.value;
+  document.getElementById('speed-val').textContent = speedVal;
+});
+
+document.querySelectorAll('.mode-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    mode = btn.dataset.mode;
+  });
+});
+
+let codeLines = [];
+const CODE_TOKENS = [
+  'ELEV', 'CONTOUR', 'TOPO', 'MESH', 'NOISE', 'FREQ', 'AMP',
+  'DX', 'DY', 'GRAD', 'CURVE', 'ISO', 'LAT', 'LON', 'ALT',
+  'SIGMA', 'DELTA', 'THETA', 'PHI', 'RHO', 'OMEGA', 'LAMBDA',
+  'SAMPLE', 'INTERP', 'LERP', 'BICUBIC', 'PERLIN', 'SIMPLEX',
+  'RIDGE', 'VALLEY', 'SLOPE', 'ASPECT', 'HILLSH', 'DEM',
+  'Z_MAP', 'NORMAL', 'TANGENT', 'CURVATURE', 'EROSION',
+  'SEDIMENT', 'RUNOFF', 'FLOW_DIR', 'WATERSHED', 'BASIN',
+  'for', 'if', 'while', 'return', 'fn', 'let', 'const',
+  'map', 'reduce', 'filter', 'Math.sin', 'Math.cos',
+];
+const OPS = ['+', '-', '*', '/', '=', '+=', '&&', '||', '=>', '::', '??'];
+
+function genCodeLine(elev, x, y) {
+  const t1 = CODE_TOKENS[Math.floor(Math.random() * CODE_TOKENS.length)];
+  const t2 = CODE_TOKENS[Math.floor(Math.random() * CODE_TOKENS.length)];
+  const op = OPS[Math.floor(Math.random() * OPS.length)];
+  const v1 = elev.toFixed(4);
+  const v2 = (x / W).toFixed(3);
+  const v3 = (y / H).toFixed(3);
+  const types = [
+    `${t1}[${Math.floor(x)},${Math.floor(y)}] ${op} ${v1}`,
+    `let ${t1} = ${t2}(${v2}, ${v3}) ${op} ${v1}`,
+    `${t1}(${v1}) => ${t2} * ${v2}`,
+    `map(${t1}, ${v1}, ${v2}) :: ${t2}`,
+    `// z=${v1} x=${v2} y=${v3}`,
+    `${t1} ${op} ${t2} * ${v1}`,
+    `[${v2}, ${v3}, ${v1}] => ${t1}`,
+    `SAMPLE(${t1}, ${v2}, ${v3}) = ${v1}`,
+  ];
+  return types[Math.floor(Math.random() * types.length)];
+}
+
+function updateCodeDisplay(sampleElevs) {
+  const maxLines = Math.floor(H / 14) + 2;
+  while (codeLines.length < maxLines) {
+    const idx = Math.floor(Math.random() * sampleElevs.length);
+    const {e, x, y} = sampleElevs[idx] || {e: 0.5, x: W/2, y: H/2};
+    codeLines.push(genCodeLine(e, x, y));
+  }
+  if (Math.random() < 0.3) {
+    const idx = Math.floor(Math.random() * sampleElevs.length);
+    const {e, x, y} = sampleElevs[idx] || {e: 0.5, x: W/2, y: H/2};
+    const insertAt = Math.floor(Math.random() * codeLines.length);
+    codeLines.splice(insertAt, 0, genCodeLine(e, x, y));
+    if (codeLines.length > maxLines + 3) codeLines.shift();
+  }
+  codeEl.textContent = codeLines.slice(-maxLines).join('\n');
+}
+
+let frame = 0;
+const sampleElevCache = [];
+
+function draw() {
+  t += speedVal * 0.5;
+  frame++;
+  gen++;
+
+  ctx.clearRect(0, 0, W, H);
+
+  const COLS = Math.max(40, Math.min(120, detailVal * 10));
+  const ROWS = Math.max(25, Math.min(80, detailVal * 7));
+  const cw = W / COLS;
+  const rh = H / ROWS;
+
+  const elevGrid = [];
+  for (let j = 0; j <= ROWS; j++) {
+    elevGrid[j] = [];
+    for (let i = 0; i <= COLS; i++) {
+      elevGrid[j][i] = elevation(i * cw, j * rh, t, freqVal);
+    }
+  }
+
+  if (mode === 'wire') {
+    ctx.lineWidth = 0.6;
+    for (let j = 0; j < ROWS; j++) {
+      for (let i = 0; i < COLS; i++) {
+        const e = elevGrid[j][i];
+        ctx.strokeStyle = getColor(e, 0.6);
+        ctx.beginPath();
+        ctx.moveTo(i * cw, j * rh);
+        ctx.lineTo((i+1) * cw, j * rh);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(i * cw, j * rh);
+        ctx.lineTo(i * cw, (j+1) * rh);
+        ctx.stroke();
+      }
+    }
+  } else {
+    for (let j = 0; j < ROWS; j++) {
+      for (let i = 0; i < COLS; i++) {
+        const e = elevGrid[j][i];
+        ctx.fillStyle = getColor(e, mode === 'heat' ? 0.85 : 0.75);
+        ctx.fillRect(i * cw, j * rh, cw + 0.5, rh + 0.5);
+      }
+    }
+  }
+
+  if (mode === 'contour') {
+    const levels = 10;
+    for (let l = 1; l < levels; l++) {
+      const threshold = l / levels;
+      ctx.strokeStyle = `rgba(255,255,255,${l % 5 === 0 ? 0.55 : 0.2})`;
+      ctx.lineWidth = l % 5 === 0 ? 1.2 : 0.5;
+      ctx.beginPath();
+      for (let j = 0; j < ROWS; j++) {
+        for (let i = 0; i < COLS; i++) {
+          const e00 = elevGrid[j][i];
+          const e10 = elevGrid[j][i+1];
+          const e01 = elevGrid[j+1][i];
+          const e11 = elevGrid[j+1][i+1];
+          const pts = [];
+          if ((e00 >= threshold) !== (e10 >= threshold)) {
+            const f = (threshold - e00) / (e10 - e00);
+            pts.push([(i + f) * cw, j * rh]);
+          }
+          if ((e10 >= threshold) !== (e11 >= threshold)) {
+            const f = (threshold - e10) / (e11 - e10);
+            pts.push([(i+1) * cw, (j + f) * rh]);
+          }
+          if ((e01 >= threshold) !== (e11 >= threshold)) {
+            const f = (threshold - e01) / (e11 - e01);
+            pts.push([(i + f) * cw, (j+1) * rh]);
+          }
+          if ((e00 >= threshold) !== (e01 >= threshold)) {
+            const f = (threshold - e00) / (e01 - e00);
+            pts.push([i * cw, (j + f) * rh]);
+          }
+          if (pts.length >= 2) {
+            ctx.moveTo(pts[0][0], pts[0][1]);
+            ctx.lineTo(pts[1][0], pts[1][1]);
+          }
+        }
+      }
+      ctx.stroke();
+    }
+  }
+
+  if (frame % 4 === 0) {
+    sampleElevCache.length = 0;
+    const NUM_SAMPLES = 30;
+    for (let k = 0; k < NUM_SAMPLES; k++) {
+      const si = Math.floor(Math.random() * COLS);
+      const sj = Math.floor(Math.random() * ROWS);
+      sampleElevCache.push({
+        e: elevGrid[sj][si],
+        x: si * cw,
+        y: sj * rh
+      });
+    }
+    updateCodeDisplay(sampleElevCache);
+  }
+
+  if (frame % 10 === 0) {
+    const cx = Math.floor(W/2 / cw);
+    const cy = Math.floor(H/2 / rh);
+    const centerElev = elevGrid[cy] ? (elevGrid[cy][cx] || 0) : 0;
+    const hash = (gen * 7919 + Math.floor(centerElev * 10000) * 31) % 0xFFFF;
+    statusEl.textContent = `GEN:${String(gen).padStart(4,'0')}`;
+    infElev.textContent = `ELEV: ${centerElev.toFixed(4)}`;
+    infFreq.textContent = `OLAS: ${freqVal}`;
+    infPts.textContent = `PUNTOS: ${COLS * ROWS}`;
+    infHash.textContent = `HASH: ${hash.toString(16).toUpperCase().padStart(4,'0')}`;
+  }
+
+  requestAnimationFrame(draw);
+}
+
+draw();
+</script>

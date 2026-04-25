@@ -1,0 +1,939 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lo restante, lo sumante — pitch</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,300;0,9..144,400;0,9..144,500;1,9..144,300;1,9..144,400&family=JetBrains+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #ede6d6;
+    --bg-2: #e4dcc8;
+    --ink: #14120e;
+    --ink-2: #3a352a;
+    --ink-3: #6b6354;
+    --accent: #a83319;
+    --rule: rgba(20, 18, 14, 0.12);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'Fraunces', serif;
+    background: var(--bg);
+    color: var(--ink);
+    font-weight: 400;
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image:
+      radial-gradient(circle at 1px 1px, rgba(20,18,14,0.08) 1px, transparent 0);
+    background-size: 4px 4px;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0.4;
+  }
+  .mono { font-family: 'JetBrains Mono', monospace; letter-spacing: 0.02em; }
+  a { color: inherit; text-decoration: none; }
+
+  /* ── LAYOUT ─────────────────────────── */
+  .wrap {
+    display: grid;
+    grid-template-columns: 280px 1fr;
+    min-height: 100vh;
+    position: relative;
+    z-index: 2;
+  }
+
+  /* ── NAV LATERAL ────────────────────── */
+  nav.side {
+    position: fixed;
+    top: 0; left: 0;
+    width: 280px;
+    height: 100vh;
+    padding: 44px 36px;
+    border-right: 0.5px solid var(--rule);
+    background: var(--bg);
+    display: flex;
+    flex-direction: column;
+    z-index: 5;
+  }
+  .brand {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 22px;
+    line-height: 1.1;
+    letter-spacing: -0.01em;
+    color: var(--ink);
+    margin-bottom: 8px;
+  }
+  .brand em {
+    font-style: normal;
+    color: var(--accent);
+  }
+  .caption {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 48px;
+  }
+
+  nav.side ol {
+    list-style: none;
+    counter-reset: section;
+    margin-bottom: auto;
+  }
+  nav.side li {
+    counter-increment: section;
+    margin-bottom: 4px;
+  }
+  nav.side a {
+    display: flex;
+    gap: 14px;
+    align-items: baseline;
+    padding: 8px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    transition: color 0.2s;
+    border-bottom: 0.5px solid transparent;
+  }
+  nav.side a::before {
+    content: counter(section, decimal-leading-zero);
+    color: var(--ink-3);
+    opacity: 0.5;
+  }
+  nav.side a:hover {
+    color: var(--ink);
+  }
+  nav.side a.active {
+    color: var(--accent);
+  }
+  nav.side a.active::before {
+    color: var(--accent);
+    opacity: 1;
+  }
+
+  .nav-foot {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    line-height: 2;
+    padding-top: 24px;
+    border-top: 0.5px solid var(--rule);
+  }
+  .nav-foot span { color: var(--ink); }
+
+  /* ── MAIN ───────────────────────────── */
+  main {
+    grid-column: 2;
+    padding: 0 96px 0 80px;
+    max-width: 980px;
+  }
+
+  section {
+    min-height: 100vh;
+    padding: 120px 0 80px;
+    border-bottom: 0.5px solid var(--rule);
+    position: relative;
+  }
+
+  .section-marker {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 32px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-marker::after {
+    content: '';
+    flex: 1;
+    height: 0.5px;
+    background: var(--rule);
+    max-width: 80px;
+  }
+
+  /* ── HERO / PREGUNTA ────────────────── */
+  .hero h1 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(48px, 8vw, 108px);
+    line-height: 0.95;
+    letter-spacing: -0.03em;
+    margin-bottom: 48px;
+  }
+  .hero h1 em {
+    font-style: italic;
+    color: var(--accent);
+  }
+  .hero .lede {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 22px;
+    line-height: 1.55; 
+    max-width: 620px;
+    color: var(--ink-2);
+    margin-bottom: 48px;
+  }
+  .hero .lede em { font-style: italic; }
+  .hero-meta {
+    display: flex;
+    gap: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-top: 32px;
+    border-top: 0.5px solid var(--rule);
+  }
+  .hero-meta div span {
+    display: block;
+    color: var(--ink);
+    margin-top: 6px;
+    font-size: 11px;
+  }
+
+  /* ── RESPUESTA ─────────────────────── */
+  .answer h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: clamp(36px, 5vw, 56px);
+    line-height: 1.05;
+    letter-spacing: -0.02em;
+    margin-bottom: 40px;
+  }
+  .answer h2 em { font-style: italic; color: var(--accent); }
+  .answer .body {
+    display: grid;
+    grid-template-columns: 140px 1fr;
+    gap: 40px;
+    margin-bottom: 40px;
+    align-items: start;
+  }
+  .answer .body .aside {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    padding-top: 10px;
+    line-height: 1.8;
+  }
+  .answer p {
+    font-size: 20px;
+    line-height: 1.6;
+    color: var(--ink-2);
+    max-width: 640px;
+  }
+  .answer p + p { margin-top: 20px; }
+  .answer p em { font-style: italic; color: var(--ink); }
+
+  /* ── DICOTOMÍA ──────────────────────── */
+  .dicotomia {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    gap: 40px;
+    align-items: center;
+    margin-top: 60px;
+    padding: 48px 0;
+    border-top: 0.5px solid var(--rule);
+    border-bottom: 0.5px solid var(--rule);
+  }
+  .dic-col { text-align: center; }
+  .dic-simbolo {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-size: 96px;
+    line-height: 1;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+  .dic-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    margin-bottom: 8px;
+  }
+  .dic-title {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 24px;
+    color: var(--ink);
+    margin-bottom: 10px;
+  }
+  .dic-desc {
+    font-size: 14px;
+    color: var(--ink-2);
+    line-height: 1.6;
+    max-width: 220px;
+    margin: 0 auto;
+  }
+  .dic-vs {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 300;
+    font-size: 16px;
+    color: var(--ink-3);
+  }
+
+  /* ── PROCESO ──────────────────────── */
+  .proceso-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 2px;
+    background: var(--rule);
+    border: 0.5px solid var(--rule);
+    margin-top: 40px;
+  }
+  .proc-item {
+    background: var(--bg);
+    padding: 32px 28px;
+    position: relative;
+  }
+  .proc-num {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.2em;
+    color: var(--accent);
+    margin-bottom: 20px;
+  }
+  .proc-title {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-size: 22px;
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+  .proc-title em { font-style: italic; color: var(--accent); }
+  .proc-desc {
+    font-size: 14px;
+    line-height: 1.65;
+    color: var(--ink-2);
+  }
+
+  /* ── OBRA / EXPERIENCIA ──────────────── */
+  .obra-visual {
+    aspect-ratio: 16 / 9;
+    background: var(--ink);
+    margin: 40px 0;
+    position: relative;
+    overflow: hidden;
+    border-radius: 2px;
+  }
+  .obra-visual canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+  }
+  .obra-visual .overlay {
+    position: absolute;
+    bottom: 16px;
+    left: 16px;
+    right: 16px;
+    display: flex;
+    justify-content: space-between;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(237, 230, 214, 0.6);
+    pointer-events: none;
+  }
+  .obra-desc {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    margin-top: 48px;
+  }
+  .obra-desc p {
+    font-size: 15px;
+    line-height: 1.7;
+    color: var(--ink-2);
+  }
+  .obra-desc p strong {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-weight: 400;
+    color: var(--ink);
+  }
+
+  /* ── SISTEMA TÉCNICO ─────────────────── */
+  .sistema-flow {
+    display: grid;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 0;
+    margin: 40px 0;
+    border-top: 0.5px solid var(--ink);
+    border-bottom: 0.5px solid var(--ink);
+    padding: 20px 0;
+  }
+  .flow-node {
+    text-align: center;
+    padding: 12px 4px;
+    border-right: 0.5px solid var(--rule);
+    position: relative;
+  }
+  .flow-node:last-child { border-right: none; }
+  .flow-node .icon {
+    width: 32px;
+    height: 32px;
+    margin: 0 auto 12px;
+    border: 0.5px solid var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .flow-node .icon svg {
+    width: 16px;
+    height: 16px;
+  }
+  .flow-node .label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--ink);
+    font-weight: 500;
+  }
+  .flow-node .sub {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 8px;
+    letter-spacing: 0.1em;
+    color: var(--ink-3);
+    margin-top: 4px;
+  }
+
+  .stack-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 24px;
+    margin-top: 40px;
+  }
+  .stack-card {
+    border: 0.5px solid var(--rule);
+    padding: 24px 22px;
+    background: var(--bg);
+  }
+  .stack-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+  }
+  .stack-name {
+    font-family: 'Fraunces', serif;
+    font-size: 20px;
+    font-weight: 400;
+    margin-bottom: 10px;
+  }
+  .stack-desc {
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--ink-2);
+  }
+
+  .mapeo {
+    margin-top: 48px;
+    border: 0.5px solid var(--rule);
+  }
+  .mapeo-row {
+    display: grid;
+    grid-template-columns: 180px 1fr 2fr;
+    border-bottom: 0.5px solid var(--rule);
+    align-items: center;
+  }
+  .mapeo-row:last-child { border-bottom: none; }
+  .mapeo-in {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    color: var(--accent);
+    padding: 18px 22px;
+    border-right: 0.5px solid var(--rule);
+    background: var(--bg-2);
+  }
+  .mapeo-arrow {
+    font-family: 'Fraunces', serif;
+    font-style: italic;
+    font-size: 14px;
+    color: var(--ink-3);
+    padding: 18px 16px;
+    border-right: 0.5px solid var(--rule);
+    text-align: center;
+  }
+  .mapeo-out {
+    padding: 18px 22px;
+    font-size: 14px;
+    color: var(--ink-2);
+    line-height: 1.5;
+  }
+  .mapeo-out strong {
+    font-family: 'Fraunces', serif;
+    font-weight: 400;
+    font-style: italic;
+    color: var(--ink);
+  }
+
+  /* ── CIERRE ──────────────────────────── */
+  .cierre {
+    padding-top: 120px;
+  }
+  .cierre .quote {
+    font-family: 'Fraunces', serif;
+    font-weight: 300;
+    font-style: italic;
+    font-size: clamp(32px, 4vw, 44px);
+    line-height: 1.25;
+    max-width: 780px;
+    color: var(--ink);
+    margin-bottom: 40px;
+    position: relative;
+    padding-left: 40px;
+  }
+  .cierre .quote::before {
+    content: '"';
+    position: absolute;
+    left: 0;
+    top: -20px;
+    font-size: 120px;
+    color: var(--accent);
+    line-height: 1;
+    opacity: 0.3;
+  }
+  .cierre .equipo {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 14px;
+    max-width: 540px;
+    margin-top: 60px;
+    padding-top: 40px;
+    border-top: 0.5px solid var(--rule);
+  }
+  .cierre .equipo .m {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--ink-2);
+    letter-spacing: 0.05em;
+  }
+
+  /* ── scroll indicator ──────── */
+  .scroll-ind {
+    position: fixed;
+    bottom: 40px;
+    right: 40px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--ink-3);
+    writing-mode: vertical-rl;
+    z-index: 10;
+    animation: pulse 2.4s ease-in-out infinite;
+  }
+  @keyframes pulse { 0%, 100% { opacity: 0.4; } 50% { opacity: 1; } }
+
+  /* ── responsivo mínimo ──────── */
+  @media (max-width: 900px) {
+    .wrap { grid-template-columns: 1fr; }
+    nav.side {
+      position: sticky;
+      top: 0;
+      width: 100%;
+      height: auto;
+      padding: 20px 24px;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      border-right: none;
+      border-bottom: 0.5px solid var(--rule);
+    }
+    nav.side ol {
+      display: flex;
+      gap: 4px;
+      overflow-x: auto;
+      margin: 0;
+    }
+    nav.side li { margin: 0; white-space: nowrap; }
+    nav.side a { padding: 6px 10px; font-size: 10px; }
+    .caption, .nav-foot { display: none; }
+    main { grid-column: 1; padding: 0 24px; }
+    .obra-desc, .proceso-grid, .stack-grid, .cierre .equipo { grid-template-columns: 1fr; }
+    .dicotomia { grid-template-columns: 1fr; }
+    .sistema-flow { grid-template-columns: repeat(3, 1fr); }
+    .mapeo-row { grid-template-columns: 1fr; }
+    .mapeo-in, .mapeo-arrow { border-right: none; border-bottom: 0.5px solid var(--rule); }
+  }
+
+  body::before {
+  animation: grainMove 12s linear infinite;
+}
+
+@keyframes grainMove {
+  0% { transform: translate(0,0); }
+  50% { transform: translate(-10px, -6px); }
+  100% { transform: translate(0,0); }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<nav class="side">
+  <div>
+    <div class="brand">Sedimentos<br><em></em></div>
+    <div class="caption">Hackaton · Buenos Aires · 2026</div>
+  </div>
+  <ol>
+    <li><a href="#pregunta" class="active">La pregunta</a></li>
+    <li><a href="#respuesta">La respuesta</a></li>
+    <li><a href="#proceso">El proceso</a></li>
+    <li><a href="#obra">La obra</a></li>
+    <li><a href="#sistema">El sistema</a></li>
+    <li><a href="#cierre">Cierre</a></li>
+  </ol>
+  <div class="nav-foot">
+    Duración <span>6 hs</span><br>
+    Pitch <span>16:00</span>
+  </div>
+</nav>
+
+<main>
+
+  <section id="pregunta" class="hero">
+    <div class="section-marker">01 · La pregunta</div>
+    <h1>Sedimentos<br><br><em></em></h1>
+    <p class="lede">
+      Una intalación audiovisual interactiva que se modifica cuando los cuerpos se desplazan sobre una superficie.
+    </p>
+    <p class="lede">
+      Creemos que cada cuerpo alberga múltiples capas, que se depositan como sedimentos y que acumulan decisiones del tiempo, de su memoria.
+    </p>
+    <p class="lede">
+      La obra intenta revelar estas capas sedimentadas, a veces aislándolas para observarlas en detalle y ,a veces, combinándolas, sobreimponiéndolas.
+    </p>
+    <p class="lede">
+      Los sedimentos depositados en los cuerpos son huellas, de origen natural (que los moldean, los evolucionan), humano (que se los apropian, los sensibiliza, los añaden sentido) y tecnológico (los los expanden, potencian o deterioran).
+    </p>
+    <div class="hero-meta">
+      <div>Consigna<span>volumetría + tiempo</span></div>
+      <div>Medio<span>instalación audiovisual</span></div>
+      <div>Pregunta<span>aditivo / sustractivo</span></div>
+    </div>
+  </section>
+
+  <section id="respuesta" class="answer">
+    <div class="section-marker">02 · La respuesta</div>
+    <h2>La interacción es una <em>revelación</em>.<br>de una historia, de la memoria de los cuerpos</h2>
+
+    <div class="body">
+      <div class="aside">Tesis</div>
+      <div>
+        <p>Cuando una persona desplaza un volumen sobre la superficie, el sistema no olvida. <em>Acumula capas.</em> El presente se vuelve sedimento antes de terminar de ocurrir.</p>
+        <p>Las deciciones del tiempo, se acumulan como capas en el propio objeto. La decisión no es del sistema, es de quien interviene.</p>
+      </div>
+    </div>
+
+    <div class="dicotomia">
+      <div class="dic-col">
+    
+        <div class="dic-label">Modo aditivo</div>
+        <div class="dic-title"> Lo Natural</div>
+        <div class="dic-desc"></div>
+      </div>
+
+      <div class="dic-col">
+    
+        <div class="dic-label">Modo aditivo</div>
+        <div class="dic-title"> Lo Humano</div>
+        <div class="dic-desc"></div>
+      </div>
+      <div class="dic-col">
+
+        <div class="dic-label">Modo aditivo</div>
+        <div class="dic-title">Lo Artificial</div>
+        <div class="dic-desc"></div>
+      </div>
+    </div>
+  </section>
+
+  <section id="proceso" class="proceso">
+    <div class="section-marker">03 · El proceso creativo</div>
+    <h2 style="font-family:'Fraunces',serif;font-weight:300;font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-0.02em;margin-bottom:20px;">De la consigna al <em style="font-style:italic;color:var(--accent);">encuentro</em>.</h2>
+    <p style="font-size:17px;line-height:1.7;color:var(--ink-2);max-width:640px;">Cuatro movimientos mentales que sostienen la obra. Cada uno trae una tradición —geológica, cinematográfica, matemática, biológica— al plano del gesto cotidiano.</p>
+
+    <div class="proceso-grid">
+      <div class="proc-item">
+        <div class="proc-num">01 · Geología del objeto</div>
+        <div class="proc-title">La materia guarda su <em>historia</em></div>
+        <div class="proc-desc">Como una roca sedimentaria, el volumen proyectado muestra capas del estado previo. No hay superficie virgen: cada imagen contiene todas las anteriores.</div>
+      </div>
+      <div class="proc-item">
+        <div class="proc-num">02 · Decay temporal</div>
+        <div class="proc-title">Queda el <em>esqueleto</em></div>
+        <div class="proc-desc">Lógica del stop motion: el frame se disuelve en contorno antes de desaparecer. El pasado no es memoria, es resto visible que interfiere con el presente.</div>
+      </div>
+      <div class="proc-item">
+        <div class="proc-num">03 · Efecto mariposa</div>
+        <div class="proc-title">Decisiones simples <em>bifurcan</em></div>
+        <div class="proc-desc">Teoría matemática de la decisión: una micro-variación en el gesto altera el mapa entero. Nunca dos intervenciones producen el mismo sedimento.</div>
+      </div>
+      <div class="proc-item">
+        <div class="proc-num">04 · Biosfera</div>
+        <div class="proc-title">El material <em>evoluciona</em></div>
+        <div class="proc-desc">El sistema no es inerte. Las capas se afectan entre sí, se transforman al superponerse. Lo proyectado tiene comportamiento, no solo apariencia.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="obra" class="obra">
+    <div class="section-marker">04 · La obra</div>
+    <h2 style="font-family:'Fraunces',serif;font-weight:300;font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-0.02em;margin-bottom:20px;">Una mesa. Un cuerpo. <em style="font-style:italic;color:var(--accent);">Un sistema que recuerda</em>.</h2>
+    <p style="font-size:17px;line-height:1.7;color:var(--ink-2);max-width:640px;">La persona entra a la sala y encuentra una superficie proyectada. No hay instrucciones. El cuerpo geométrico —un prisma, una esfera— está a mano. Al moverlo, descubre.</p>
+
+    <div class="obra-visual">
+      <canvas id="demo"></canvas>
+      <div class="overlay">
+        <span>simulación · tiempo real</span>
+        <span id="demo-stats">capas: 0</span>
+      </div>
+    </div>
+
+    <div class="obra-desc">
+      <p><strong>Lo que ve.</strong> El volumen deja rastro. Donde pasa el cuerpo, la superficie responde: se ilumina o se oscurece, se densifica o se vacía. El modo define la lógica, el gesto la escribe.</p>
+      <p><strong>Lo que escucha.</strong> Cada posición del cuerpo es un sonido. El eje horizontal define tono, el vertical timbre, la velocidad del gesto el volumen. El cuerpo toca la mesa como si fuera un instrumento.</p>
+    
+    </div>
+  </section>
+
+  <section id="sistema" class="sistema">
+    <div class="section-marker">05 · El sistema técnico</div>
+    <h2 style="font-family:'Fraunces',serif;font-weight:300;font-size:clamp(36px,5vw,56px);line-height:1.05;letter-spacing:-0.02em;margin-bottom:40px;">Una webcam. <em style="font-style:italic;color:var(--accent);">Mucha conversación.</em></h2>
+
+    <div class="sistema-flow">
+      <div class="flow-node">
+        <div class="icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="4" width="12" height="8" rx="1"/><circle cx="8" cy="8" r="2.5"/></svg></div>
+        <div class="label">webcam</div>
+        <div class="sub">1 · cenital</div>
+      </div>
+      <div class="flow-node">
+        <div class="icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M3 3h10v10H3z"/><path d="M3 8h10M8 3v10"/></svg></div>
+        <div class="label">diff frames</div>
+        <div class="sub">motion</div>
+      </div>
+      <div class="flow-node">
+        <div class="icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><circle cx="8" cy="8" r="4"/><circle cx="8" cy="8" r="1" fill="currentColor"/></svg></div>
+        <div class="label">centroide</div>
+        <div class="sub">cx · cy</div>
+      </div>
+      <div class="flow-node">
+        <div class="icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 12L6 4l4 6 4-4"/></svg></div>
+        <div class="label">parámetros</div>
+        <div class="sub">mapeo</div>
+      </div>
+      <div class="flow-node">
+        <div class="icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><path d="M2 8l3-4v3h4l-3 4v-3z"/><path d="M10 4l4 4-4 4"/></svg></div>
+        <div class="label">visual+audio</div>
+        <div class="sub">render</div>
+      </div>
+      <div class="flow-node">
+        <div class="icon"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1"><rect x="2" y="6" width="12" height="5"/><path d="M5 6V3h6v3"/></svg></div>
+        <div class="label">proyección</div>
+        <div class="sub">mesa</div>
+      </div>
+    </div>
+
+    <div class="stack-grid">
+      <div class="stack-card">
+        <div class="stack-label">Captura</div>
+        <div class="stack-name">Processing</div>
+        <div class="stack-desc">Detección de movimiento por diferencia de frames. Extrae centroide del volumen, intensidad del desplazamiento y construye la memoria de capas.</div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-label">Video en vivo</div>
+        <div class="stack-name">Spout / Syphon</div>
+        <div class="stack-desc">El frame generado en Processing viaja como textura GPU hacia Resolume. Cero latencia, cero compresión intermedia.</div>
+      </div>
+      <div class="stack-card">
+        <div class="stack-label">Composición + proyección</div>
+        <div class="stack-name">Resolume</div>
+        <div class="stack-desc">Recibe los datos por OSC para mezclar capas, activar efectos y alternar entre los modos aditivo y sustractivo. La proyección final.</div>
+      </div>
+    </div>
+
+    <div class="mapeo">
+      <div class="mapeo-row">
+        <div class="mapeo-in">intensidad</div>
+        <div class="mapeo-arrow">→</div>
+        <div class="mapeo-out">tamaño de la forma proyectada · <strong>amplitud</strong> del oscilador · opacidad del layer</div>
+      </div>
+      <div class="mapeo-row">
+        <div class="mapeo-in">cx · eje x</div>
+        <div class="mapeo-arrow">→</div>
+        <div class="mapeo-out"><strong>frecuencia</strong> del tono · posición horizontal del efecto</div>
+      </div>
+      <div class="mapeo-row">
+        <div class="mapeo-in">cy · eje y</div>
+        <div class="mapeo-arrow">→</div>
+        <div class="mapeo-out"><strong>timbre</strong> — sine, triangle, saw · posición vertical del efecto</div>
+      </div>
+      <div class="mapeo-row">
+        <div class="mapeo-in">modo activo</div>
+        <div class="mapeo-arrow">→</div>
+        <div class="mapeo-out">blending visual — <strong>screen</strong> o <strong>multiply</strong> · reverb del audio · clip disparado en Resolume</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="cierre" class="cierre">
+    <div class="section-marker">06 · Cierre</div>
+    <div class="quote">
+      La obra responde a lo que hacés. Mostrando la huella de la interacción anterior.
+    </div>
+    <div class="equipo">
+      <div class="m">Alex Ruiz</div>
+      <div class="m">Carla Chinski</div>
+      <div class="m">Gastón Martino</div>
+      <div class="m">Guillermo Nilo Iribarne</div>     
+      <div class="m">Ernesto Mislej</div>
+    </div>
+  </section>
+
+</main>
+</div>
+
+<div class="scroll-ind">scroll ↓</div>
+
+
+<script>
+const sections = document.querySelectorAll('section');
+const navLinks = document.querySelectorAll('nav.side a');
+const io = new IntersectionObserver((entries) => {
+  entries.forEach(e => {
+    if (e.isIntersecting) {
+      navLinks.forEach(l => l.classList.remove('active'));
+      const id = e.target.id;
+      const link = document.querySelector(`nav.side a[href="#${id}"]`);
+      if (link) link.classList.add('active');
+    }
+  });
+}, { threshold: 0.3 });
+sections.forEach(s => io.observe(s));
+
+const canvas = document.getElementById('demo');
+const ctx = canvas.getContext('2d');
+let W, H, shapes = [], t = 0;
+function resize() {
+  const r = canvas.getBoundingClientRect();
+  canvas.width = r.width * 2;
+  canvas.height = r.height * 2;
+  W = canvas.width; H = canvas.height;
+  ctx.scale(1,1);
+}
+resize();
+window.addEventListener('resize', resize);
+
+const path = [];
+for (let i = 0; i < 300; i++) {
+  path.push({
+    x: W/2 + Math.cos(i * 0.04) * (W * 0.25) + Math.sin(i * 0.09) * 40,
+    y: H/2 + Math.sin(i * 0.06) * (H * 0.3) + Math.cos(i * 0.12) * 30
+  });
+}
+
+function loop() {
+  t++;
+  ctx.fillStyle = 'rgba(20, 18, 14, 0.04)';
+  ctx.fillRect(0, 0, W, H);
+
+  const idx = t % path.length;
+  const p = path[idx];
+  const vel = 20 + Math.sin(t * 0.1) * 10;
+
+  shapes.push({
+    x: p.x, y: p.y,
+    size: 30 + vel,
+    age: 0, maxAge: 260,
+    rot: Math.random() * Math.PI
+  });
+  if (shapes.length > 60) shapes.shift();
+
+  for (let i = 0; i < shapes.length; i++) {
+    const s = shapes[i];
+    s.age++;
+    const prog = s.age / s.maxAge;
+    const alpha = 0.25 * (1 - prog * prog);
+    if (alpha <= 0) continue;
+
+    ctx.save();
+    ctx.translate(s.x, s.y);
+    ctx.rotate(s.rot + prog * 0.4);
+    ctx.globalCompositeOperation = 'screen';
+    ctx.strokeStyle = `rgba(237, 230, 214, ${alpha * 0.9})`;
+    ctx.lineWidth = 1.2;
+    const sz = s.size * (1 + prog * 0.5);
+    ctx.beginPath();
+    ctx.moveTo(0, -sz);
+    ctx.lineTo(sz * 0.866, sz * 0.5);
+    ctx.lineTo(-sz * 0.866, sz * 0.5);
+    ctx.closePath();
+    ctx.stroke();
+
+    if (prog > 0.5) {
+      ctx.strokeStyle = `rgba(168, 51, 25, ${alpha * 1.2})`;
+      ctx.lineWidth = 0.6;
+      ctx.setLineDash([4, 6]);
+      ctx.beginPath();
+      ctx.moveTo(0, -sz * 1.3);
+      ctx.lineTo(sz * 1.1, sz * 0.6);
+      ctx.lineTo(-sz * 1.1, sz * 0.6);
+      ctx.closePath();
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+    ctx.restore();
+  }
+
+  ctx.globalCompositeOperation = 'source-over';
+  ctx.fillStyle = 'rgba(168, 51, 25, 0.9)';
+  ctx.beginPath();
+  ctx.arc(p.x, p.y, 6, 0, Math.PI * 2);
+  ctx.fill();
+
+  document.getElementById('demo-stats').textContent = 'capas: ' + shapes.length;
+  requestAnimationFrame(loop);
+}
+loop();
+
+setTimeout(() => {
+  const ind = document.querySelector('.scroll-ind');
+  window.addEventListener('scroll', () => {
+    if (window.scrollY > 200) ind.style.opacity = '0';
+    else ind.style.opacity = '';
+  });
+}, 100);
+</script>
+</body>
+</html>

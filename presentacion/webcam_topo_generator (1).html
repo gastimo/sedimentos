@@ -1,0 +1,467 @@
+
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+#root {
+  font-family: 'Courier New', monospace;
+  background: var(--color-background-primary);
+  border: 0.5px solid var(--color-border-tertiary);
+  border-radius: var(--border-radius-lg);
+  overflow: hidden;
+}
+
+#stage {
+  position: relative;
+  width: 100%;
+  height: 420px;
+  background: #000;
+  overflow: hidden;
+}
+
+#cam { display: none; }
+
+canvas { position: absolute; top: 0; left: 0; width: 100%; height: 100%; }
+
+#code-layer {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  pointer-events: none;
+  padding: 10px;
+  overflow: hidden;
+}
+
+#code-pre {
+  font-family: 'Courier New', monospace;
+  font-size: 9.5px;
+  line-height: 1.45;
+  color: rgba(30, 210, 130, 0.82);
+  text-shadow: 0 0 5px rgba(30,210,130,0.4);
+  white-space: pre;
+  overflow: hidden;
+  max-height: 100%;
+}
+
+#start-screen {
+  position: absolute; top: 0; left: 0;
+  width: 100%; height: 100%;
+  display: flex; flex-direction: column;
+  align-items: center; justify-content: center;
+  gap: 16px;
+  background: #050a05;
+}
+
+#start-screen p {
+  font-family: 'Courier New', monospace;
+  font-size: 11px;
+  color: rgba(30,210,130,0.6);
+  letter-spacing: 0.08em;
+}
+
+#start-btn {
+  font-family: 'Courier New', monospace;
+  font-size: 12px;
+  letter-spacing: 0.12em;
+  padding: 10px 28px;
+  border-radius: 4px;
+  border: 0.5px solid rgba(30,210,130,0.5);
+  background: transparent;
+  color: rgba(30,210,130,0.9);
+  cursor: pointer;
+  transition: all 0.2s;
+}
+#start-btn:hover { background: rgba(30,210,130,0.08); border-color: rgba(30,210,130,0.9); }
+
+#hud {
+  position: absolute;
+  top: 10px; right: 10px;
+  display: flex; flex-direction: column; gap: 4px;
+  align-items: flex-end;
+  pointer-events: none;
+}
+
+.hud-val {
+  font-size: 9px;
+  font-family: 'Courier New', monospace;
+  color: rgba(30,210,130,0.7);
+  letter-spacing: 0.06em;
+}
+
+#bar {
+  display: flex; align-items: center;
+  gap: 12px; padding: 10px 14px;
+  border-bottom: 0.5px solid var(--color-border-tertiary);
+  flex-wrap: wrap;
+}
+
+.lbl { font-size: 10px; color: var(--color-text-secondary); font-family: 'Courier New', monospace; }
+.vbadge { font-size: 10px; color: var(--color-text-primary); font-family: 'Courier New', monospace; min-width: 22px; }
+
+input[type=range] { width: 70px; }
+
+#mode-row { display: flex; gap: 3px; }
+.mbtn {
+  font-family: 'Courier New', monospace;
+  font-size: 9px; padding: 2px 7px;
+  border-radius: 3px;
+  border: 0.5px solid var(--color-border-secondary);
+  background: transparent;
+  color: var(--color-text-secondary);
+  cursor: pointer;
+}
+.mbtn.on {
+  background: var(--color-background-info);
+  color: var(--color-text-info);
+  border-color: var(--color-border-info);
+}
+.mbtn:hover:not(.on) { background: var(--color-background-secondary); }
+
+#info-row {
+  padding: 7px 14px;
+  display: flex; gap: 14px; flex-wrap: wrap;
+}
+.inf { font-size: 9px; color: var(--color-text-tertiary); font-family: 'Courier New', monospace; }
+
+#dot { width: 5px; height: 5px; border-radius: 50%; background: #1ed282; display: inline-block; margin-right: 4px; animation: blink 1s ease-in-out infinite; }
+@keyframes blink { 0%,100%{opacity:1} 50%{opacity:0.2} }
+
+#err-msg {
+  position: absolute; top: 50%; left: 50%;
+  transform: translate(-50%,-50%);
+  font-family: 'Courier New', monospace;
+  font-size: 11px; color: rgba(230,80,80,0.85);
+  text-align: center; line-height: 1.6;
+  display: none;
+}
+</style>
+
+<div id="root">
+  <div id="stage">
+    <video id="cam" autoplay playsinline muted></video>
+    <canvas id="bg"></canvas>
+    <canvas id="topo"></canvas>
+    <div id="code-layer"><pre id="code-pre"></pre></div>
+    <div id="hud">
+      <span class="hud-val" id="h-gen">GEN:0000</span>
+      <span class="hud-val" id="h-fps">FPS:--</span>
+      <span class="hud-val" id="h-lum">LUM:--</span>
+    </div>
+    <div id="start-screen">
+      <p>TOPOGRAPHIC VISION SYSTEM v1.0</p>
+      <button id="start-btn">ACTIVAR CAMARA</button>
+      <p id="err-inline" style="color:rgba(230,80,80,0.7);display:none;font-size:10px;"></p>
+    </div>
+    <div id="err-msg"></div>
+  </div>
+
+  <div id="bar">
+    <div id="mode-row">
+      <button class="mbtn on" data-m="contour">CONTOUR</button>
+      <button class="mbtn" data-m="heat">HEAT</button>
+      <button class="mbtn" data-m="wire">WIRE</button>
+      <button class="mbtn" data-m="ascii">ASCII</button>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="lbl">DETAIL</span>
+      <input type="range" id="sl-det" min="4" max="16" step="1" value="8">
+      <span class="vbadge" id="vl-det">8</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="lbl">THRESHOLD</span>
+      <input type="range" id="sl-thr" min="1" max="20" step="1" value="10">
+      <span class="vbadge" id="vl-thr">10</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:8px">
+      <span class="lbl">BLEND</span>
+      <input type="range" id="sl-bl" min="0" max="10" step="1" value="5">
+      <span class="vbadge" id="vl-bl">5</span>
+    </div>
+  </div>
+
+  <div id="info-row">
+    <span class="inf"><span id="dot"></span><span id="i-elev">ELEV:--</span></span>
+    <span class="inf" id="i-pts">PUNTOS:--</span>
+    <span class="inf" id="i-iso">ISO_LINES:--</span>
+    <span class="inf" id="i-hash">HASH:----</span>
+  </div>
+</div>
+
+<script>
+const cam = document.getElementById('cam');
+const bgC = document.getElementById('bg');
+const topoC = document.getElementById('topo');
+const bgX = bgC.getContext('2d');
+const topoX = topoC.getContext('2d');
+const codeEl = document.getElementById('code-pre');
+const startScreen = document.getElementById('start-screen');
+const startBtn = document.getElementById('start-btn');
+const errInline = document.getElementById('err-inline');
+
+let W, H, running = false, gen = 0, mode = 'contour';
+let detVal = 8, thrVal = 10, blVal = 5;
+let lastTime = performance.now(), fps = 0, fpsSmooth = 0;
+let codeLines = [];
+let elevGrid = null;
+let smoothGrid = null;
+
+const TOKS = ['ELEV','ISO','TOPO','LUM','BRIGHT','GRAD','DX','DY','NORMAL','CURVE','RIDGE','VALLEY','FLOW','ASPECT','Z_VAL','SAMPLE','LERP','SIGMA','DELTA','PHI','RHO','for','if','let','const','map','Math.sin','Math.cos','PERLIN','DEM','CONTOUR','MESH','AMP','FREQ','NOISE'];
+const OPS = ['+','-','*','/','=>','::','+=','&&','??','|>'];
+
+function resize() {
+  const stage = document.getElementById('stage');
+  W = stage.clientWidth;
+  H = stage.clientHeight;
+  bgC.width = topoC.width = W;
+  bgC.height = topoC.height = H;
+}
+
+function setupSliders() {
+  const setup = (id, valId, prop) => {
+    const el = document.getElementById(id);
+    el.addEventListener('input', e => {
+      window[prop] = +e.target.value;
+      document.getElementById(valId).textContent = e.target.value;
+    });
+  };
+  setup('sl-det','vl-det','detVal');
+  setup('sl-thr','vl-thr','thrVal');
+  setup('sl-bl','vl-bl','blVal');
+}
+
+document.querySelectorAll('.mbtn').forEach(b => {
+  b.addEventListener('click', () => {
+    document.querySelectorAll('.mbtn').forEach(x => x.classList.remove('on'));
+    b.classList.add('on');
+    mode = b.dataset.m;
+  });
+});
+
+startBtn.addEventListener('click', async () => {
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'user' }, audio: false });
+    cam.srcObject = stream;
+    cam.play();
+    cam.addEventListener('playing', () => {
+      resize();
+      startScreen.style.display = 'none';
+      running = true;
+      requestAnimationFrame(loop);
+    }, { once: true });
+  } catch(e) {
+    errInline.style.display = 'block';
+    errInline.textContent = 'ERROR: ' + (e.message || 'Permiso denegado');
+  }
+});
+
+const ASCII_CHARS = ' .,-~:;=!*#$@';
+
+function getLum(r, g, b) {
+  return (0.299 * r + 0.587 * g + 0.114 * b) / 255;
+}
+
+function topoColor(lum, alpha) {
+  if (mode === 'heat') {
+    const r = Math.round(50 + lum * 200);
+    const g = Math.round(lum < 0.5 ? lum * 2 * 160 : (1-(lum-0.5)*2)*160);
+    const b = Math.round(lum < 0.5 ? 200 - lum*2*200 : 0);
+    return `rgba(${r},${g},${b},${alpha})`;
+  }
+  const bands = [
+    [0.00,'#042C53'],[0.12,'#0C447C'],[0.22,'#185FA5'],
+    [0.33,'#085041'],[0.44,'#0F6E56'],[0.55,'#1D9E75'],
+    [0.64,'#639922'],[0.73,'#3B6D11'],[0.82,'#BA7517'],
+    [0.90,'#A32D2D'],[1.00,'#501313']
+  ];
+  for (let i = bands.length - 1; i >= 0; i--) {
+    if (lum >= bands[i][0]) {
+      const h = bands[i][1];
+      return `rgba(${parseInt(h.slice(1,3),16)},${parseInt(h.slice(3,5),16)},${parseInt(h.slice(5,7),16)},${alpha})`;
+    }
+  }
+  return `rgba(4,44,83,${alpha})`;
+}
+
+function genCodeLine(lum, x, y) {
+  const t1 = TOKS[Math.floor(Math.random()*TOKS.length)];
+  const t2 = TOKS[Math.floor(Math.random()*TOKS.length)];
+  const op = OPS[Math.floor(Math.random()*OPS.length)];
+  const v = lum.toFixed(4);
+  const vx = (x/W).toFixed(3);
+  const vy = (y/H).toFixed(3);
+  const opts = [
+    `${t1}[${Math.floor(x)},${Math.floor(y)}] ${op} ${v}`,
+    `let ${t1} = ${t2}(${vx}, ${vy}) ${op} ${v}`,
+    `${t1}(${v}) => ${t2} * ${vx}`,
+    `SAMPLE(${t1}, ${vx}, ${vy}) = ${v}`,
+    `// lum=${v} x=${vx} y=${vy}`,
+    `[${vx},${vy},${v}] => ${t1}`,
+    `map(${t1},${v},${vx}) :: ${t2}`,
+    `${t1} ${op} ${t2} * ${v}`,
+  ];
+  return opts[Math.floor(Math.random()*opts.length)];
+}
+
+let sampleCache = [];
+let frameCount = 0;
+
+function loop(now) {
+  if (!running) return;
+  requestAnimationFrame(loop);
+
+  const dt = now - lastTime;
+  lastTime = now;
+  const rawFps = 1000 / Math.max(dt, 1);
+  fpsSmooth = fpsSmooth * 0.85 + rawFps * 0.15;
+  gen++;
+  frameCount++;
+
+  if (cam.readyState < 2) return;
+
+  const COLS = detVal * 5;
+  const ROWS = Math.round(COLS * (H / W));
+  const cw = W / COLS;
+  const rh = H / ROWS;
+
+  bgX.drawImage(cam, 0, 0, W, H);
+  const imgData = bgX.getImageData(0, 0, W, H);
+  const px = imgData.data;
+
+  if (!elevGrid || elevGrid.length !== ROWS+1 || elevGrid[0].length !== COLS+1) {
+    elevGrid = Array.from({length: ROWS+1}, () => new Float32Array(COLS+1));
+    smoothGrid = Array.from({length: ROWS+1}, () => new Float32Array(COLS+1));
+  }
+
+  for (let j = 0; j <= ROWS; j++) {
+    for (let i = 0; i <= COLS; i++) {
+      const px_ = Math.min(W-1, Math.round(i * cw));
+      const py_ = Math.min(H-1, Math.round(j * rh));
+      const idx = (py_ * W + px_) * 4;
+      elevGrid[j][i] = getLum(px[idx], px[idx+1], px[idx+2]);
+    }
+  }
+
+  const blend = blVal / 10;
+  if (blend > 0) {
+    for (let j = 0; j <= ROWS; j++) {
+      for (let i = 0; i <= COLS; i++) {
+        smoothGrid[j][i] = smoothGrid[j][i] * blend + elevGrid[j][i] * (1 - blend);
+      }
+    }
+  } else {
+    for (let j = 0; j <= ROWS; j++) {
+      for (let i = 0; i <= COLS; i++) {
+        smoothGrid[j][i] = elevGrid[j][i];
+      }
+    }
+  }
+
+  topoX.clearRect(0, 0, W, H);
+
+  if (mode === 'ascii') {
+    topoX.fillStyle = '#000';
+    topoX.fillRect(0,0,W,H);
+    topoX.font = `${Math.round(rh * 0.9)}px 'Courier New'`;
+    topoX.textBaseline = 'top';
+    for (let j = 0; j < ROWS; j++) {
+      for (let i = 0; i < COLS; i++) {
+        const lum = smoothGrid[j][i];
+        const idx = Math.floor(lum * (ASCII_CHARS.length - 1));
+        const ch = ASCII_CHARS[idx];
+        topoX.fillStyle = topoColor(lum, 1);
+        topoX.fillText(ch, i * cw, j * rh);
+      }
+    }
+  } else if (mode === 'wire') {
+    topoX.fillStyle = '#000';
+    topoX.fillRect(0,0,W,H);
+    topoX.lineWidth = 0.7;
+    for (let j = 0; j < ROWS; j++) {
+      for (let i = 0; i < COLS; i++) {
+        const lum = smoothGrid[j][i];
+        topoX.strokeStyle = topoColor(lum, 0.7);
+        topoX.beginPath();
+        topoX.moveTo(i*cw, j*rh);
+        topoX.lineTo((i+1)*cw, j*rh);
+        topoX.stroke();
+        topoX.beginPath();
+        topoX.moveTo(i*cw, j*rh);
+        topoX.lineTo(i*cw, (j+1)*rh);
+        topoX.stroke();
+      }
+    }
+  } else {
+    for (let j = 0; j < ROWS; j++) {
+      for (let i = 0; i < COLS; i++) {
+        const lum = smoothGrid[j][i];
+        topoX.fillStyle = topoColor(lum, mode === 'heat' ? 0.9 : 0.8);
+        topoX.fillRect(i*cw, j*rh, cw+0.5, rh+0.5);
+      }
+    }
+
+    if (mode === 'contour') {
+      const levels = thrVal;
+      for (let l = 1; l < levels; l++) {
+        const thr = l / levels;
+        const major = l % 5 === 0;
+        topoX.strokeStyle = `rgba(255,255,255,${major ? 0.6 : 0.22})`;
+        topoX.lineWidth = major ? 1.3 : 0.5;
+        topoX.beginPath();
+        for (let j = 0; j < ROWS; j++) {
+          for (let i = 0; i < COLS; i++) {
+            const e00 = smoothGrid[j][i];
+            const e10 = smoothGrid[j][i+1];
+            const e01 = smoothGrid[j+1][i];
+            const e11 = smoothGrid[j+1][i+1];
+            const pts = [];
+            if ((e00>=thr)!==(e10>=thr)) { const f=(thr-e00)/(e10-e00); pts.push([(i+f)*cw,j*rh]); }
+            if ((e10>=thr)!==(e11>=thr)) { const f=(thr-e10)/(e11-e10); pts.push([(i+1)*cw,(j+f)*rh]); }
+            if ((e01>=thr)!==(e11>=thr)) { const f=(thr-e01)/(e11-e01); pts.push([(i+f)*cw,(j+1)*rh]); }
+            if ((e00>=thr)!==(e01>=thr)) { const f=(thr-e00)/(e01-e00); pts.push([i*cw,(j+f)*rh]); }
+            if (pts.length>=2) { topoX.moveTo(pts[0][0],pts[0][1]); topoX.lineTo(pts[1][0],pts[1][1]); }
+          }
+        }
+        topoX.stroke();
+      }
+    }
+  }
+
+  if (frameCount % 3 === 0) {
+    sampleCache.length = 0;
+    for (let k = 0; k < 25; k++) {
+      const si = Math.floor(Math.random() * COLS);
+      const sj = Math.floor(Math.random() * ROWS);
+      sampleCache.push({ lum: smoothGrid[sj][si], x: si*cw, y: sj*rh });
+    }
+    const maxLines = Math.floor(H / 13.5) + 1;
+    while (codeLines.length < maxLines + 5) {
+      const s = sampleCache[Math.floor(Math.random()*sampleCache.length)];
+      codeLines.push(genCodeLine(s.lum, s.x, s.y));
+    }
+    if (Math.random() < 0.4) {
+      const s = sampleCache[Math.floor(Math.random()*sampleCache.length)];
+      codeLines.splice(Math.floor(Math.random()*codeLines.length), 0, genCodeLine(s.lum, s.x, s.y));
+    }
+    if (codeLines.length > maxLines + 8) codeLines.splice(0, 3);
+    codeEl.textContent = codeLines.slice(-maxLines).join('\n');
+  }
+
+  if (frameCount % 8 === 0) {
+    const cx = Math.floor(COLS/2), cy = Math.floor(ROWS/2);
+    const centerLum = smoothGrid[cy] ? (smoothGrid[cy][cx] || 0) : 0;
+    let totalLum = 0, cnt = 0;
+    for (let j = 0; j < ROWS; j+=3) for (let i = 0; i < COLS; i+=3) { totalLum += smoothGrid[j][i]; cnt++; }
+    const avgLum = cnt ? totalLum/cnt : 0;
+    const hash = (gen * 7919 + Math.floor(centerLum * 65535) * 31) % 0xFFFF;
+    document.getElementById('h-gen').textContent = `GEN:${String(gen).padStart(4,'0')}`;
+    document.getElementById('h-fps').textContent = `FPS:${Math.round(fpsSmooth)}`;
+    document.getElementById('h-lum').textContent = `LUM:${avgLum.toFixed(3)}`;
+    document.getElementById('i-elev').textContent = `ELEV:${centerLum.toFixed(4)}`;
+    document.getElementById('i-pts').textContent = `PUNTOS:${COLS*ROWS}`;
+    document.getElementById('i-iso').textContent = `ISO_LINES:${thrVal}`;
+    document.getElementById('i-hash').textContent = `HASH:${hash.toString(16).toUpperCase().padStart(4,'0')}`;
+  }
+}
+
+resize();
+window.addEventListener('resize', () => { if (running) resize(); });
+setupSliders();
+</script>
